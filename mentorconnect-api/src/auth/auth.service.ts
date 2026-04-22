@@ -147,6 +147,7 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('JWT_SECRET'),
       expiresIn: this.configService.get('JWT_EXPIRES_IN', '15m'),
+      algorithm: 'HS256',
     });
 
     const refreshToken = randomBytes(64).toString('hex');
