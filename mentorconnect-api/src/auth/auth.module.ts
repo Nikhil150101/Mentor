@@ -14,6 +14,7 @@ import { JwtStrategy } from './strategies';
         secret: configService.get('JWT_SECRET'),
         signOptions: {
           expiresIn: configService.get('JWT_EXPIRES_IN', '15m'),
+          algorithm: 'HS256',
         },
       }),
       inject: [ConfigService],
