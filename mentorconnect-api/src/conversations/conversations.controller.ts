@@ -6,6 +6,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { PrismaService } from '../prisma';
 import { CurrentUser } from '../common/decorators';
 import { SessionsGateway } from '../sessions/sessions.gateway';
+import { SendMessageDto } from './dto/send-message.dto';
 
 @ApiTags('Conversations')
 @ApiBearerAuth()
@@ -43,7 +44,7 @@ export class ConversationsController {
   @ApiOperation({ summary: 'Send a direct message' })
   async sendMessage(
     @CurrentUser('id') senderId: string,
-    @Body() body: { recipientId: string; content: string; conversationId?: string },
+    @Body() body: SendMessageDto,
   ) {
     let conversationId = body.conversationId;
 

@@ -26,7 +26,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         message = exceptionResponse;
       } else if (typeof exceptionResponse === 'object') {
         const resp = exceptionResponse as Record<string, unknown>;
-        message = (resp.message as string) || message;
+        message = Array.isArray(resp.message) ? resp.message.join(', ') : ((resp.message as string) || message);
         error = (resp.error as string) || error;
         code = (resp.code as string) || code;
       }

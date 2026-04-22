@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ReviewsService } from './reviews.service';
 import { CurrentUser } from '../common/decorators';
+import { CreateReviewDto } from './dto/create-review.dto';
 
 @ApiTags('Reviews')
 @ApiBearerAuth()
@@ -15,7 +16,7 @@ export class ReviewsController {
   @ApiOperation({ summary: 'Submit review for completed session' })
   async create(
     @CurrentUser('id') userId: string,
-    @Body() body: { bookingId: string; rating: number; comment?: string; tags?: string[] },
+    @Body() body: CreateReviewDto,
   ) {
     return this.reviewsService.create(userId, body);
   }
