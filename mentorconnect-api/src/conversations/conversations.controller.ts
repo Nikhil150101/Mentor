@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../prisma';
 import { CurrentUser } from '../common/decorators';
 import { SessionsGateway } from '../sessions/sessions.gateway';
@@ -40,6 +41,7 @@ export class ConversationsController {
   }
 
   @Post('message')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Send a direct message' })
   async sendMessage(
     @CurrentUser('id') senderId: string,
