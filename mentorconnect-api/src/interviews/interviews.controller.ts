@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { InterviewsService } from './interviews.service';
 import { CurrentUser } from '../common/decorators';
 
@@ -12,6 +13,7 @@ export class InterviewsController {
   constructor(private interviewsService: InterviewsService) {}
 
   @Post('start')
+  @Throttle({ default: { limit: 5, ttl: 86400000 } })
   @ApiOperation({ summary: 'Start new AI interview' })
   async start(
     @CurrentUser('id') userId: string,

@@ -26,8 +26,8 @@ import { GlobalExceptionFilter } from './common/filters';
     // Scheduling (for cron jobs like no-show auto-cancel)
     ScheduleModule.forRoot(),
 
-    // Rate limiting: 100 requests per minute per IP
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    // Rate limiting: 60 requests per minute per IP
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }]),
 
     // Database
     PrismaModule,
