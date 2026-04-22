@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-dark text-white font-sans;
+    background: #131318;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-surface-container/80 backdrop-blur-2xl rounded-2xl;
+  }
+  
+  .hero-gradient {
+    @apply bg-gradient-to-br from-[#131318] to-[rgba(27,0,145,0.15)];
+  }
+
+  .input-lumina {
+    @apply bg-surface-container-highest rounded-xl px-4 py-3 placeholder:text-on-surface-variant focus:bg-surface-bright focus:outline-none focus:ring-1 focus:ring-secondary transition-colors;
+  }
+
+  .btn-primary-lumina {
+    @apply bg-primary-container text-on-primary-fixed rounded-[16px] px-6 py-3 font-medium transition-all hover:bg-primary-container/90 active:scale-[0.98] shadow-ambient relative overflow-hidden;
+  }
+  
+  .btn-primary-lumina::before {
+    content: '';
+    @apply absolute top-0 left-0 w-full h-[1px] bg-white/20;
+  }
+
+  .ghost-border {
+    @apply border border-outline-variant/15;
+  }
+}

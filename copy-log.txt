@@ -1,0 +1,14 @@
+Starting copy...
+Copied to App assets successfully.
+ERROR: ENOENT: no such file or directory, copyfile 'C:\Users\yeali\.gemini\antigravity\brain\aee771ea-6264-4d0f-a7bf-4ef1d392b622\mentorconnect_logo_1774199600267.png' -> 'd:\Antigravity\mentorconnect-admin\public\logo.png'
+Error: ENOENT: no such file or directory, copyfile 'C:\Users\yeali\.gemini\antigravity\brain\aee771ea-6264-4d0f-a7bf-4ef1d392b622\mentorconnect_logo_1774199600267.png' -> 'd:\Antigravity\mentorconnect-admin\public\logo.png'
+    at Object.copyFileSync (node:fs:3085:11)
+    at Object.<anonymous> (d:\Antigravity\copy-logo-debug.js:11:6)
+    at Module._compile (node:internal/modules/cjs/loader:1706:14)
+    at Object..js (node:internal/modules/cjs/loader:1839:10)
+    at Module.load (node:internal/modules/cjs/loader:1441:32)
+    at Function._load (node:internal/modules/cjs/loader:1263:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49

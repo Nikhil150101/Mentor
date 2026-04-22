@@ -1,0 +1,348 @@
+// This is your Prisma schema file
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ========================
+// ENUMS
+// ========================
+
+enum Role {
+  USER
+  MENTOR
+  ADMIN
+}
+
+enum BookingStatus {
+  PAYMENT_PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum SessionStatus {
+  WAITING
+  ACTIVE
+  ENDED
+}
+
+enum MentorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ========================
+// MODELS
+// ========================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String?
+  googleId      String?   @unique
+  firstName     String
+  lastName      String
+  avatarUrl     String?
+  role          Role      @default(USER)
+  isVerified    Boolean   @default(false)
+  isSuspended   Boolean   @default(false)
+  interests     String[]  @default([])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  mentorProfile MentorProfile?
+  bookings      Booking[]
+  reviews       Review[]
+  interviews    Interview[]
+  notifications Notification[]
+  refreshTokens RefreshToken[]
+  deviceTokens  DeviceToken[]
+  conversationParticipants ConversationParticipant[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model MentorProfile {
+  id                String                  @id @default(cuid())
+  userId            String                  @unique
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio               String
+  hourlyRate        Int                     // in cents
+  avgRating         Float                   @default(0)
+  totalReviews      Int                     @default(0)
+  totalSessions     Int                     @default(0)
+  applicationStatus MentorApplicationStatus @default(PENDING)
+  rejectionReason   String?
+  isOnline          Boolean                 @default(false)
+  stripeAccountId   String?
+  idDocumentUrl     String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  skills       Skill[]
+  availability Availability[]
+  bookings     Booking[]
+
+  @@index([applicationStatus])
+  @@index([isOnline])
+}
+
+model Skill {
+  id       String @id @default(cuid())
+  name     String
+  category String // "Programming", "Office", "OS", etc.
+
+  mentorId String
+  mentor   MentorProfile @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@unique([mentorId, name])
+  @@index([category])
+}
+
+model Availability {
+  id        String    @id @default(cuid())
+  mentorId  String
+  mentor    MentorProfile @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  dayOfWeek Int?      // 0 (Sun) - 6 (Sat) for recurring slots
+  date      DateTime? // specific date for one-off slots
+  startTime String    // "09:00" in UTC
+  endTime   String    // "09:30" in UTC
+  isBooked  Boolean   @default(false)
+  bookingId String?
+
+  @@index([mentorId, date, isBooked])
+  @@index([mentorId, dayOfWeek, isBooked])
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  mentorId        String
+  mentor          MentorProfile @relation(fields: [mentorId], references: [id])
+  slotId          String
+  duration        Int           // 15, 30, or 60 minutes
+  status          BookingStatus @default(PAYMENT_PENDING)
+  scheduledAt     DateTime
+  paymentIntentId String?
+  amount          Int           // total in cents
+  platformFee     Int           // platform fee in cents (15%)
+  cancelledBy     String?       // userId who cancelled
+  cancelReason    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  session     Session?
+  transaction Transaction?
+  review      Review?
+  dispute     Dispute?
+
+  @@index([userId, status])
+  @@index([mentorId, status])
+  @@index([scheduledAt])
+}
+
+model Session {
+  id           String        @id @default(cuid())
+  bookingId    String        @unique
+  booking      Booking       @relation(fields: [bookingId], references: [id])
+  livekitRoom  String        @unique
+  status       SessionStatus @default(WAITING)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  durationSecs Int?
+  createdAt    DateTime      @default(now())
+
+  chatMessages ChatMessage[]
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  senderId  String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  bookingId       String   @unique
+  booking         Booking  @relation(fields: [bookingId], references: [id])
+  stripePaymentId String   @unique
+  amount          Int
+  platformFee     Int
+  mentorPayout    Int
+  status          String   // succeeded, refunded, failed
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rating    Int      // 1-5
+  comment   String?
+  tags      String[] // ["helpful", "knowledgeable", "patient"]
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Interview {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  category   String
+  difficulty String   // beginner, intermediate, advanced
+  score      Float?
+  totalQs    Int      @default(10)
+  status     String   @default("in_progress") // in_progress, completed
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  answers InterviewAnswer[]
+
+  @@index([userId, createdAt])
+}
+
+model InterviewAnswer {
+  id           String    @id @default(cuid())
+  interviewId  String
+  interview    Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  question     String
+  questionType String    @default("conceptual") // conceptual, coding
+  userAnswer   String?
+  aiEvaluation String?
+  score        Float?
+  order        Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([interviewId, order])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  type      String   // booking_confirmed, session_starting, payout_sent, etc.
+  data      Json?    // additional payload
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   // ios, android, web
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String   // approve_mentor, suspend_user, etc.
+  target    String   // userId or mentorId affected
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([createdAt])
+}
+
+// ========================
+// PRE-SESSION CHAT
+// ========================
+
+model Conversation {
+  id           String                    @id @default(cuid())
+  participants ConversationParticipant[]
+  messages     DirectMessage[]
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt       DateTime     @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model DirectMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+// ========================
+// DISPUTES
+// ========================
+
+model Dispute {
+  id          String   @id @default(cuid())
+  bookingId   String   @unique
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  reporterId  String
+  reason      String
+  description String?
+  status      String   @default("open") // open, investigating, resolved, rejected
+  resolution  String?
+  resolvedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([reporterId])
+}
+
